@@ -445,6 +445,20 @@ export default function AdminProductsPage() {
                     <TrashIcon /> Sil
                   </button>
                 </div>
+                <button
+                  onClick={async () => {
+                    const url = `${window.location.origin}/az/shop/${encodeURIComponent(p.slug)}`;
+                    try {
+                      await navigator.clipboard.writeText(url);
+                      notify('Link kopyalandı', 'success');
+                    } catch {
+                      window.prompt('Məhsulun linki', url);
+                    }
+                  }}
+                  style={{ ...btnSecondary, width: '100%', marginTop: '0.5rem', padding: '0.5rem 0', justifyContent: 'center' }}
+                >
+                  🔗 Linki kopyala
+                </button>
               </div>
             </div>
           ))}

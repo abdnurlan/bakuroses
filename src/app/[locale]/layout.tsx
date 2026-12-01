@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { isLocale, DEFAULT_LOCALE, LOCALES, translations } from '@/lib/i18n';
 import { LanguageProvider } from '@/providers/LanguageProvider';
@@ -5,6 +6,7 @@ import { RootDocument } from '@/widgets/RootDocument';
 import { SiteShell } from '@/widgets/SiteShell';
 import { PageTransition } from '@/widgets/PageTransition';
 import { MetaPixel } from '@/widgets/MetaPixel';
+import { CookieBanner } from '@/widgets/CookieBanner';
 
 export function generateStaticParams() {
   return LOCALES.map((locale) => ({ locale }));
@@ -42,11 +44,15 @@ export default async function LocaleLayout({
 
   return (
     <RootDocument lang={locale}>
-      <MetaPixel />
+      {/* MetaPixel reads useSearchParams: the boundary keeps pages prerendered. */}
+      <Suspense fallback={null}>
+        <MetaPixel />
+      </Suspense>
       <LanguageProvider initialLocale={locale}>
         <SiteShell>
           <PageTransition>{children}</PageTransition>
         </SiteShell>
+        <CookieBanner />
       </LanguageProvider>
     </RootDocument>
   );

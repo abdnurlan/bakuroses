@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
+import Link from 'next/link';
 import { ArrowsOutSimple, Check, ShoppingBag, X } from '@phosphor-icons/react';
 
 import { Product } from '@/entities/product/types';
@@ -10,6 +11,8 @@ import { useAppStore } from '@/shared/store';
 import { useLang } from '@/providers/LanguageProvider';
 import { getCategoryName } from '@/lib/i18n';
 import { useCanHover } from '@/hooks/useCanHover';
+import { trackMeta } from '@/lib/metaPixel';
+import { useLocalePath } from '@/hooks/useLocalePath';
 
 interface ProductCardProps {
   product: Product;
@@ -38,6 +41,7 @@ export function ProductCard({ product, sizes = GRID_SIZES, eager = false }: Prod
   const canHover = useCanHover();
   const addToCart = useAppStore((s) => s.addToCart);
   const { locale, t } = useLang();
+  const lp = useLocalePath();
   const cardRef = useRef<HTMLElement>(null);
   const pointerRef = useRef({ x: 0, y: 0 });
   const frameRef = useRef(0);
@@ -75,9 +79,17 @@ export function ProductCard({ product, sizes = GRID_SIZES, eager = false }: Prod
     for (const v of ['--pc-rx', '--pc-ry', '--pc-ix', '--pc-iy', '--pc-gx', '--pc-gy']) el.style.removeProperty(v);
   };
 
+  const metaProduct = {
+    content_ids: [product.id],
+    content_type: 'product' as const,
+    value: product.price,
+    currency: 'AZN' as const,
+  };
+
   const handleAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
     addToCart(product);
+    trackMeta('AddToCart', { ...metaProduct, contents: [{ id: product.id, quantity: 1 }] });
     setAdded(true);
     setTimeout(() => setAdded(false), 1800);
   };
@@ -118,6 +130,8 @@ export function ProductCard({ product, sizes = GRID_SIZES, eager = false }: Prod
         </div>
 
         <div className="pc-vignette" />
+
+        <Link href={lp(`/shop/${product.slug}`)} className="pc-link" aria-label={product.name} />
 
         <button
           type="button"
