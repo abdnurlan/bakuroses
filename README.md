@@ -18,7 +18,7 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 ## Docker
 
-The whole stack (Next.js frontend, Express backend, Postgres, Redis) runs with Compose:
+The whole stack (Next.js frontend, Spring Boot backend, Postgres) runs with Compose:
 
 ```bash
 cp env.docker.example .env   # adjust ports/secrets if needed
@@ -28,17 +28,18 @@ docker compose up -d --build
 - Frontend → http://localhost:3000
 - Backend → http://localhost:3002 (`/health`)
 - Postgres → `localhost:5432` (change `POSTGRES_PORT` in `.env` if a local Postgres already owns it)
-- Redis → `localhost:6379`
 
-The backend entrypoint runs `prisma migrate deploy` on every start. Seeding is manual because
-the seed **deletes all products and order items** before recreating them:
+The backend applies its Flyway migrations (`backend/src/main/resources/db/migration`) on every
+start. A database created by the earlier Prisma migrations is picked up as is: Flyway records it
+as version 1 and only applies what came after. Seeding is manual because the seed **deletes all
+products and order items** before recreating them:
 
 ```bash
-docker compose exec backend npx ts-node src/prisma/seed.ts
+docker compose exec backend java -jar bakuroses-api.jar seed
 ```
 
 Uploads are bind-mounted from `backend/uploads`, so media added through the admin panel lands in
-the repo directory. Database and Redis data live in the `pgdata` / `redisdata` named volumes.
+the repo directory. Database data lives in the `pgdata` named volume.
 
 Notes:
 
@@ -56,9 +57,10 @@ docker compose down -v       # stop and DELETE the database
 
 ## Backend
 
-Admin pages and checkout APIs use the separate Express backend on `http://localhost:3002`. If that server is down, frontend rewrites like `/api/zones/all` return `500`.
+Admin pages and checkout APIs use the separate Spring Boot backend (Java 21, `backend/`) on `http://localhost:3002`. If that server is down, frontend rewrites like `/api/zones/all` return `500`.
 
-Run the backend in a second terminal:
+It reads the same environment variables as before (`backend/env.example`), from the environment
+or from `backend/.env`. Run it in a second terminal (needs Java 21 and a local Postgres):
 
 ```bash
 npm run backend:dev
@@ -67,8 +69,9 @@ npm run backend:dev
 Useful backend commands:
 
 ```bash
-npm run backend:db:migrate
-npm run backend:db:seed
+npm run backend:test      # unit tests
+npm run backend:build     # backend/target/bakuroses-api.jar
+npm run backend:db:seed   # DESTRUCTIVE: replaces products, see above
 ```
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.

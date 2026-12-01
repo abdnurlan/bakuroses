@@ -5,14 +5,19 @@ import Link from 'next/link';
 import { House } from '@phosphor-icons/react';
 import { DeliverySuccessOverlay } from '@/features/order/DeliverySuccessOverlay';
 import { GoogleReviewPrompt } from '@/features/order/GoogleReviewPrompt';
+import { MetaPurchaseTracker } from '@/features/order/MetaPurchaseTracker';
 import { useLocalePath } from '@/hooks/useLocalePath';
 
 export function SuccessView() {
   const lp = useLocalePath();
   return (
     <>
+      {/* gtag.js and gtag-init load lazyOnload (RootDocument), after this
+          runs — queue through dataLayer so the event waits for them. */}
       <Script id="ga-conversion" strategy="afterInteractive">
-        {`gtag('event', 'conversion', {'send_to': 'AW-11557624631/vpItCMGo2ZwaELe2jYcr'});`}
+        {`window.dataLayer = window.dataLayer || [];
+          window.gtag = window.gtag || function(){dataLayer.push(arguments);};
+          gtag('event', 'conversion', {'send_to': 'AW-11557624631/vpItCMGo2ZwaELe2jYcr'});`}
       </Script>
     <main
       className="order-success-page"
@@ -23,6 +28,7 @@ export function SuccessView() {
         background: 'var(--color-background)',
       }}
     >
+      <MetaPurchaseTracker />
       <DeliverySuccessOverlay />
       <GoogleReviewPrompt />
 

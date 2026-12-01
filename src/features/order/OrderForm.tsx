@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
@@ -14,6 +14,8 @@ import { validatePromoCode, type PromoValidateResult } from '@/api/promoCodes';
 import { useAppStore } from '@/shared/store';
 import { useLang } from '@/providers/LanguageProvider';
 import type { TranslationKey } from '@/lib/i18n';
+import { getMetaCookies, rememberPendingOrder, trackMeta } from '@/lib/metaPixel';
+import { hasConsent } from '@/lib/consent';
 
 type FormField = 'name' | 'phone' | 'recipientName' | 'recipientPhone' | 'address' | 'map' | 'cart' | 'scheduledDate';
 type DeliveryFor = 'self' | 'gift';
@@ -50,6 +52,21 @@ export function OrderForm() {
     setMounted(true);
   }, []);
 
+  // InitiateCheckout once per visit to the form, as soon as the cart is known.
+  const checkoutTracked = useRef(false);
+  useEffect(() => {
+    if (checkoutTracked.current || cartItems.length === 0) return;
+    checkoutTracked.current = true;
+    trackMeta('InitiateCheckout', {
+      content_ids: cartItems.map((i) => i.product.id),
+      contents: cartItems.map((i) => ({ id: i.product.id, quantity: i.quantity })),
+      content_type: 'product',
+      num_items: cartItems.reduce((n, i) => n + i.quantity, 0),
+      value: Number(cartItems.reduce((s, i) => s + i.product.price * i.quantity, 0).toFixed(2)),
+      currency: 'AZN',
+    });
+  }, [cartItems]);
+
   useEffect(() => {
     if (!mounted) return;
     if (mapModalOpen) {
@@ -72,6 +89,8 @@ export function OrderForm() {
     mutationFn: createOrder,
     onSuccess: (data) => {
       if (data.paymentUrl) {
+        // /success reads this back to send the browser-side Purchase.
+        rememberPendingOrder(data.orderId);
         window.location.href = data.paymentUrl;
       } else {
         toast.error(t('order_err_general'));
@@ -172,6 +191,10 @@ export function OrderForm() {
       zoneId: zone.id,
       promoCode: promoResult ? promoInput.trim() : undefined,
       locale,
+      // Cookie banner answer: the server reports the Purchase to Meta only with
+      // consent, and the pixel cookies are forwarded only then (getMetaCookies).
+      consent: hasConsent(),
+      ...getMetaCookies(),
     });
   };
 

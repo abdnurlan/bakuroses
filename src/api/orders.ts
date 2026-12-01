@@ -20,6 +20,11 @@ export interface CreateOrderPayload {
   zoneId: string;
   promoCode?: string;
   locale?: 'az' | 'en' | 'ru';
+  /** Meta pixel cookies (_fbp / _fbc), forwarded to the Conversions API. */
+  fbp?: string;
+  fbc?: string;
+  /** Cookie banner accepted. Without it the server sends nothing to Meta. */
+  consent?: boolean;
 }
 
 export interface OrderResponse {

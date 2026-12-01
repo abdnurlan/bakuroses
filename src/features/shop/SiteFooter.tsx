@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { useLang } from '@/providers/LanguageProvider';
 import { useLocalePath } from '@/hooks/useLocalePath';
 import type { TranslationKey } from '@/lib/i18n';
+import { reopenConsentBanner } from '@/lib/consent';
 import {
   InstagramLogo,
   WhatsappLogo,
@@ -149,7 +150,11 @@ export function SiteFooter() {
             </a>
           </span>
           <div className="sf-bottom-links">
-            <a href="/privacy" className="sf-bottom-link">Privacy</a>
+            <Link href={lp('/gizlilik')} className="sf-bottom-link">{t('footer_privacy')}</Link>
+            <span className="sf-bottom-dot">·</span>
+            <button type="button" className="sf-bottom-link sf-bottom-link-btn" onClick={reopenConsentBanner}>
+              {t('footer_cookie_settings')}
+            </button>
             <span className="sf-bottom-dot">·</span>
             <a href="/delivery" className="sf-bottom-link">{t('cta_stat_delivery')}</a>
           </div>
